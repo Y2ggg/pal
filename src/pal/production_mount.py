@@ -41,6 +41,7 @@ from .io import (
     sha256_bytes,
     sha256_file,
     tree_digest,
+    tree_matches_manifest,
     write_new_bytes,
 )
 from .library import (
@@ -53,6 +54,7 @@ from .library import (
 from .maintenance import lifecycle_write, require_no_cleanup
 from .paths import (
     canonical_existing_root,
+    is_volatile_runtime_path,
     normalize_relative_path,
     require_inside,
     require_safe_id,
@@ -155,13 +157,24 @@ def _verify_files(root: Path, expected: Mapping[str, bytes], label: str) -> None
     if is_link(root) or not root.is_dir():
         raise IntegrityError(f"{label} is not a real directory: {root}")
     validate_regular_tree(root)
-    actual = {path.relative_to(root).as_posix(): path for path in root.rglob("*") if path.is_file()}
-    if set(actual) != set(expected):
+    stable_expected = {
+        relative: material
+        for relative, material in expected.items()
+        if not is_volatile_runtime_path(relative)
+    }
+    actual = {
+        relative: path
+        for path in root.rglob("*")
+        if path.is_file()
+        for relative in [path.relative_to(root).as_posix()]
+        if not is_volatile_runtime_path(relative)
+    }
+    if set(actual) != set(stable_expected):
         raise IntegrityError(f"{label} file inventory has drifted")
-    for relative, material in expected.items():
+    for relative, material in stable_expected.items():
         if actual[relative].read_bytes() != material:
             raise IntegrityError(f"{label} file has drifted: {relative}")
-    if tree_digest(root) != _files_digest(expected):
+    if tree_digest(root, exclude_volatile=True) != _files_digest(stable_expected):
         raise IntegrityError(f"{label} tree SHA-256 mismatch")
 
 
@@ -172,7 +185,7 @@ def _verify_installed_tree(actual: Path, expected: Path) -> None:
     expected_files = {
         str(path.relative_to(expected)): path.read_bytes()
         for path in expected.rglob("*")
-        if path.is_file()
+        if path.is_file() and not is_volatile_runtime_path(str(path.relative_to(expected)))
     }
     delivered = set(expected_files)
     actual_files = {str(path.relative_to(actual)) for path in actual.rglob("*") if path.is_file()}
@@ -285,7 +298,11 @@ def _selected_payload_files(
             artifact["payload_root"],
             f"production artifact {artifact['artifact_id']} payload",
         )
-        if tree_digest(payload_root) != artifact["tree_sha256"]:
+        if not tree_matches_manifest(
+            payload_root,
+            source["files"],
+            artifact["tree_sha256"],
+        ):
             raise IntegrityError(
                 f"production artifact projection source drifted: {artifact['artifact_id']}"
             )
@@ -481,13 +498,13 @@ def _mount_metadata(
     mount_root: Path,
     fallback_timestamp: str,
     detected_versions: Mapping[str, str],
-) -> tuple[str, dict[str, str], str]:
+) -> tuple[str, dict[str, str], str, dict[str, str]]:
     if not (mount_root.exists() or is_link(mount_root)):
         if not set(detected_versions):
             raise ProductionError(
                 "new production mount requires compatibility evidence for at least one target"
             )
-        return fallback_timestamp, dict(detected_versions), __version__
+        return fallback_timestamp, dict(detected_versions), __version__, {}
     if is_link(mount_root) or not mount_root.is_dir():
         raise IntegrityError(f"production mount root is invalid: {mount_root}")
     bundle_path = mount_root / "bundle.json"
@@ -497,6 +514,7 @@ def _mount_metadata(
     if not isinstance(timestamp, str):  # pragma: no cover - schema establishes this
         raise IntegrityError("production mount verified_at is invalid")
     versions: dict[str, str] = {}
+    projection_digests: dict[str, str] = {}
     record_names = [item["cli_id"] for item in bundle["cli_records"]]
     for cli_id in record_names:
         record = load_json_object(mount_root / f"{cli_id}.json")
@@ -508,7 +526,8 @@ def _mount_metadata(
         ):
             raise IntegrityError("production mount CLI metadata differs from its bundle")
         versions[cli_id] = record["cli_version"]
-    return timestamp, versions, bundle["pal_version"]
+        projection_digests[cli_id] = record["projection_tree_sha256"]
+    return timestamp, versions, bundle["pal_version"], projection_digests
 
 
 def _build_target_plan(
@@ -534,7 +553,7 @@ def _build_target_plan(
         target_clis,
     )
     projection_files = _merge_projection_files(by_cli, target_clis)
-    projection_digests = {cli_id: _files_digest(by_cli[cli_id]) for cli_id in target_clis}
+    computed_digests = {cli_id: _files_digest(by_cli[cli_id]) for cli_id in target_clis}
     projection_parent = config_root / "projections" / library_id / "versions"
     mount_parent = config_root / "mounts" / "production" / library_id / "versions"
     if create_layout:
@@ -591,11 +610,17 @@ def _build_target_plan(
     dsh_home = resolve_dsh_home() if "dsh" in target_clis else None
     if dsh_home is not None and not dsh_home.is_dir():
         dsh_home = None
-    verified_at, mount_versions, mount_generator = _mount_metadata(
+    verified_at, mount_versions, mount_generator, recorded_digests = _mount_metadata(
         mount_root,
         activation_time,
         detected_versions,
     )
+    # A pre-fix mount may have recorded a projection digest that includes a
+    # machine-local bytecode cache. Reuse that recorded digest while validating
+    # the existing object so an upgrade does not rewrite it as false drift.
+    projection_digests = {
+        cli_id: recorded_digests.get(cli_id, computed_digests[cli_id]) for cli_id in target_clis
+    }
     _, bundle, mount_files = _mount_records(
         validated=validated,
         library_id=library_id,
@@ -797,6 +822,175 @@ def _plugin_id(plan: TargetPlan) -> str:
     return f"{plan.plugin_name}@{plan.marketplace_name}"
 
 
+def _production_library_prefix(plan: TargetPlan) -> str:
+    return f"{PRODUCTION_PLUGIN_PREFIX}-{_slug(plan.library_id)}-"
+
+
+def _production_plugin_names(plan: TargetPlan) -> set[str]:
+    return {plan.plugin_name, _stable_plugin_name(plan.library_id)}
+
+
+def _plugin_id_marketplace(plugin_id: object) -> str | None:
+    if not isinstance(plugin_id, str) or "@" not in plugin_id:
+        return None
+    return plugin_id.rsplit("@", 1)[1]
+
+
+def _is_pal_production_marketplace(plan: TargetPlan, name: object) -> bool:
+    return isinstance(name, str) and name.startswith(_production_library_prefix(plan))
+
+
+def _is_pal_production_plugin(
+    plan: TargetPlan,
+    *,
+    name: object,
+    plugin_id: object,
+) -> bool:
+    """Recognize only PAL production installs for this library, not same-named plugins."""
+
+    if not isinstance(name, str):
+        return False
+    if name.startswith(_production_library_prefix(plan)):
+        return True
+    marketplace = _plugin_id_marketplace(plugin_id)
+    return name in _production_plugin_names(plan) and _is_pal_production_marketplace(
+        plan, marketplace
+    )
+
+
+def _codex_home() -> Path:
+    configured_home = os.environ.get("CODEX_HOME")
+    codex_home = Path(configured_home) if configured_home else Path.home() / ".codex"
+    if not codex_home.is_absolute():
+        raise PathSafetyError("Codex home must be an absolute path")
+    return codex_home
+
+
+def _claude_home() -> Path:
+    configured_home = os.environ.get("CLAUDE_CONFIG_DIR")
+    claude_home = Path(configured_home) if configured_home else Path.home() / ".claude"
+    if not claude_home.is_absolute():
+        raise PathSafetyError("Claude config home must be an absolute path")
+    return claude_home
+
+
+def _cleanup_target_cache(
+    plan: TargetPlan,
+    *,
+    cli_id: str,
+) -> None:
+    """Remove stale PAL-owned production cache directories for one target.
+
+    The cache is a derivative copy; only directories named after this library's
+    production marketplaces are touched, and the active marketplace is kept.
+    """
+
+    cache_root = (
+        _codex_home() / "plugins" / "cache"
+        if cli_id == "codex"
+        else _claude_home() / "plugins" / "cache"
+    )
+    if not cache_root.is_dir():
+        return
+    prefix = _production_library_prefix(plan)
+    changed = False
+    for child in sorted(cache_root.iterdir()):
+        if child.name == plan.marketplace_name or not child.name.startswith(prefix):
+            continue
+        if is_link(child) or not child.is_dir():
+            continue
+        try:
+            shutil.rmtree(child)
+        except OSError:
+            # Cache cleanup is derivative maintenance; never turn it into a
+            # false claim that the installed projection drifted.
+            continue
+        changed = True
+    if changed:
+        fsync_directory(cache_root)
+
+
+def _remove_codex_plugin(plan: TargetPlan, plugin_id: str) -> None:
+    _run_json(
+        [
+            plan.executables["codex"],
+            "plugin",
+            "remove",
+            plugin_id,
+            "--json",
+        ],
+        "Codex stale production plugin removal",
+    )
+
+
+def _remove_codex_marketplace(plan: TargetPlan, name: str) -> None:
+    _run_json(
+        [
+            plan.executables["codex"],
+            "plugin",
+            "marketplace",
+            "remove",
+            name,
+            "--json",
+        ],
+        "Codex stale production marketplace removal",
+    )
+
+
+def _cleanup_stale_codex(plan: TargetPlan) -> None:
+    """Prune PAL production entries from older versions before installing current."""
+
+    executable = plan.executables["codex"]
+    current_plugin_id = _plugin_id(plan)
+    for entry in _codex_plugins(executable):
+        plugin_id = entry.get("pluginId")
+        if (
+            not entry.get("installed")
+            or not isinstance(plugin_id, str)
+            or plugin_id == current_plugin_id
+            or not _is_pal_production_plugin(
+                plan,
+                name=entry.get("name"),
+                plugin_id=plugin_id,
+            )
+        ):
+            continue
+        _remove_codex_plugin(plan, plugin_id)
+    installations = [item for item in _codex_plugins(executable) if item.get("installed")]
+    referenced = {_plugin_id_marketplace(item.get("pluginId")) for item in installations}
+    for marketplace in _codex_marketplaces(executable):
+        name = marketplace.get("name")
+        if (
+            not isinstance(name, str)
+            or name == plan.marketplace_name
+            or not _is_pal_production_marketplace(plan, name)
+            or name in referenced
+        ):
+            continue
+        _remove_codex_marketplace(plan, name)
+
+
+def _repair_current_codex_installation(plan: TargetPlan) -> None:
+    """Reinstall when the current plugin id points at a different projection tree."""
+
+    current_plugin_id = _plugin_id(plan)
+    matching = [
+        item
+        for item in _codex_plugins(plan.executables["codex"])
+        if item.get("pluginId") == current_plugin_id and item.get("installed")
+    ]
+    if len(matching) > 1:
+        raise ProductionError(f"Codex production plugin is duplicated: {current_plugin_id}")
+    if not matching:
+        return
+    source = matching[0].get("source")
+    source_path = source.get("path") if isinstance(source, dict) else None
+    expected = _plugin_root(plan, "codex").resolve(strict=False)
+    if isinstance(source_path, str) and Path(source_path).resolve(strict=False) == expected:
+        return
+    _remove_codex_plugin(plan, current_plugin_id)
+
+
 def _verify_codex_installed(plan: TargetPlan) -> dict[str, Any]:
     entries = _codex_plugins(plan.executables["codex"])
     plugin_id = _plugin_id(plan)
@@ -830,8 +1024,10 @@ def _verify_codex_installed(plan: TargetPlan) -> dict[str, Any]:
     source_path = source.get("path") if isinstance(source, dict) else None
     if not isinstance(source_path, str) or not Path(source_path).is_absolute():
         raise ProductionError("Codex installed production plugin has no absolute source path")
-    installed_root = canonical_existing_root(Path(source_path))
     expected_root = _plugin_root(plan, "codex")
+    if Path(source_path).resolve(strict=False) != expected_root.resolve(strict=False):
+        raise ProductionError("Codex 已安装插件指向其他生产投影；请重新同步以清理陈旧安装")
+    installed_root = canonical_existing_root(Path(source_path))
     _verify_installed_tree(installed_root, expected_root)
     return matching[0]
 
@@ -847,10 +1043,7 @@ def _codex_cached_plugin_root(
     )
     if installation.get("version") != expected_version:
         raise ProductionError("Codex installed production plugin version is invalid")
-    configured_home = os.environ.get("CODEX_HOME")
-    codex_home = Path(configured_home) if configured_home else Path.home() / ".codex"
-    if not codex_home.is_absolute():
-        raise PathSafetyError("Codex home must be an absolute path")
+    codex_home = _codex_home()
     cache_root = (
         codex_home
         / "plugins"
@@ -878,10 +1071,20 @@ def _ensure_codex_marketplace(plan: TargetPlan) -> None:
             raise ProductionError(f"Codex marketplace root is invalid: {plan.marketplace_name}")
         actual = Path(actual_value).resolve(strict=False)
         if actual != expected:
-            raise ProductionError(
-                f"Codex marketplace name points to another root: {plan.marketplace_name}"
-            )
-        return
+            if not _is_pal_production_marketplace(plan, plan.marketplace_name):
+                raise ProductionError(
+                    f"Codex marketplace name points to another root: {plan.marketplace_name}"
+                )
+            for entry in _codex_plugins(plan.executables["codex"]):
+                if (
+                    entry.get("installed")
+                    and _plugin_id_marketplace(entry.get("pluginId")) == plan.marketplace_name
+                ):
+                    _remove_codex_plugin(plan, str(entry.get("pluginId")))
+            _remove_codex_marketplace(plan, plan.marketplace_name)
+            matching = []
+        else:
+            return
     _run_json(
         [
             plan.executables["codex"],
@@ -896,6 +1099,8 @@ def _ensure_codex_marketplace(plan: TargetPlan) -> None:
 
 
 def _install_codex(plan: TargetPlan) -> None:
+    _cleanup_stale_codex(plan)
+    _repair_current_codex_installation(plan)
     for entry in _codex_plugins(plan.executables["codex"]):
         if (
             entry.get("installed")
@@ -915,6 +1120,7 @@ def _install_codex(plan: TargetPlan) -> None:
         "Codex production plugin install",
     )
     _verify_codex_installed(plan)
+    _cleanup_target_cache(plan, cli_id="codex")
 
 
 def _remove_codex(plan: TargetPlan) -> None:
@@ -944,6 +1150,15 @@ def _remove_codex(plan: TargetPlan) -> None:
     ]
     if remaining:
         raise ProductionError(f"Codex production plugin removal was incomplete: {plugin_id}")
+    installations = [
+        item for item in _codex_plugins(plan.executables["codex"]) if item.get("installed")
+    ]
+    referenced = {_plugin_id_marketplace(item.get("pluginId")) for item in installations}
+    if plan.marketplace_name not in referenced and any(
+        item.get("name") == plan.marketplace_name
+        for item in _codex_marketplaces(plan.executables["codex"])
+    ):
+        _remove_codex_marketplace(plan, plan.marketplace_name)
 
 
 def _claude_marketplace_name(plan: TargetPlan) -> str:
@@ -952,6 +1167,52 @@ def _claude_marketplace_name(plan: TargetPlan) -> str:
 
 def _claude_plugin_id(plan: TargetPlan) -> str:
     return f"{plan.plugin_name}@{_claude_marketplace_name(plan)}"
+
+
+def _is_pal_production_claude_plugin(plan: TargetPlan, plugin_id: object) -> bool:
+    if not isinstance(plugin_id, str) or "@" not in plugin_id:
+        return False
+    name, marketplace = plugin_id.rsplit("@", 1)
+    if name.startswith(_production_library_prefix(plan)):
+        return True
+    return name in _production_plugin_names(plan) and _is_pal_production_marketplace(
+        plan, marketplace
+    )
+
+
+def _remove_claude_plugin(plan: TargetPlan, plugin_id: str) -> None:
+    _run_text(
+        [plan.executables["claude-code"], "plugin", "uninstall", plugin_id],
+        "Claude stale production plugin removal",
+    )
+
+
+def _remove_claude_marketplace(plan: TargetPlan, name: str) -> None:
+    _run_text(
+        [plan.executables["claude-code"], "plugin", "marketplace", "remove", name],
+        "Claude stale production marketplace removal",
+    )
+
+
+def _cleanup_stale_claude(plan: TargetPlan) -> None:
+    current_plugin_id = _claude_plugin_id(plan)
+    for entry in _claude_plugins(plan.executables["claude-code"]):
+        plugin_id = entry.get("id")
+        if plugin_id == current_plugin_id or not _is_pal_production_claude_plugin(plan, plugin_id):
+            continue
+        _remove_claude_plugin(plan, str(plugin_id))
+    installations = _claude_plugins(plan.executables["claude-code"])
+    referenced = {_plugin_id_marketplace(item.get("id")) for item in installations}
+    for marketplace in _claude_marketplaces(plan.executables["claude-code"]):
+        name = marketplace.get("name")
+        if (
+            not isinstance(name, str)
+            or name == plan.marketplace_name
+            or not _is_pal_production_marketplace(plan, name)
+            or name in referenced
+        ):
+            continue
+        _remove_claude_marketplace(plan, name)
 
 
 def _claude_marketplaces(executable: str) -> list[dict[str, Any]]:
@@ -1023,10 +1284,18 @@ def _ensure_claude_marketplace(plan: TargetPlan) -> None:
         if not isinstance(actual_value, str):
             raise ProductionError(f"Claude marketplace path is invalid: {marketplace_name}")
         if Path(actual_value).resolve(strict=False) != expected:
-            raise ProductionError(
-                f"Claude marketplace name points to another root: {marketplace_name}"
-            )
-        return
+            if not _is_pal_production_marketplace(plan, marketplace_name):
+                raise ProductionError(
+                    f"Claude marketplace name points to another root: {marketplace_name}"
+                )
+            for entry in _claude_plugins(plan.executables["claude-code"]):
+                plugin_id = entry.get("id")
+                if _plugin_id_marketplace(plugin_id) == marketplace_name:
+                    _remove_claude_plugin(plan, str(plugin_id))
+            _remove_claude_marketplace(plan, marketplace_name)
+            matching = []
+        else:
+            return
     _run_text(
         [
             plan.executables["claude-code"],
@@ -1042,6 +1311,7 @@ def _ensure_claude_marketplace(plan: TargetPlan) -> None:
 
 
 def _install_claude(plan: TargetPlan) -> None:
+    _cleanup_stale_claude(plan)
     for entry in _claude_plugins(plan.executables["claude-code"]):
         if str(entry.get("id", "")).startswith(f"{plan.plugin_name}@") and entry.get(
             "id"
@@ -1061,6 +1331,7 @@ def _install_claude(plan: TargetPlan) -> None:
         "Claude production plugin install",
     )
     _verify_claude_installed(plan)
+    _cleanup_target_cache(plan, cli_id="claude-code")
 
 
 def _remove_claude(plan: TargetPlan) -> None:

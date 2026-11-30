@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import IntegrityError, PathSafetyError
+from .paths import is_volatile_runtime_path
 from .platform_support import is_link, move_path
 
 
@@ -100,7 +101,7 @@ def atomic_replace_json(path: Path, value: Any) -> None:
             temporary.unlink()
 
 
-def _tree_entries(root: Path) -> list[dict[str, str]]:
+def _tree_entries(root: Path, *, exclude_volatile: bool = False) -> list[dict[str, str]]:
     entries: list[dict[str, str]] = []
     normalized_names: set[str] = set()
     for path in root.rglob("*"):
@@ -118,16 +119,51 @@ def _tree_entries(root: Path) -> list[dict[str, str]]:
             continue
         if not stat.S_ISREG(mode):
             raise PathSafetyError(f"tree contains a non-regular file: {path}")
+        if exclude_volatile and is_volatile_runtime_path(relative):
+            continue
         entries.append({"path": relative, "sha256": sha256_file(path)})
     return sorted(entries, key=lambda item: item["path"].encode("utf-8"))
 
 
-def tree_digest(root: Path) -> str:
+def inventory_digest(entries: list[dict[str, str]]) -> str:
+    """Hash an already enumerated path/digest inventory canonically."""
+
+    normalized = [{"path": item["path"], "sha256": item["sha256"]} for item in entries]
+    normalized.sort(key=lambda item: item["path"].encode("utf-8"))
+    return sha256_bytes(canonical_json_bytes(normalized))
+
+
+def tree_digest(root: Path, *, exclude_volatile: bool = False) -> str:
     """Hash the canonical sorted file manifest for a tree."""
 
     if is_link(root) or not root.is_dir():
         raise PathSafetyError(f"tree root must be a real directory: {root}")
-    return sha256_bytes(canonical_json_bytes(_tree_entries(root)))
+    return sha256_bytes(
+        canonical_json_bytes(_tree_entries(root, exclude_volatile=exclude_volatile))
+    )
+
+
+def tree_matches_manifest(
+    root: Path,
+    entries: list[dict[str, str]],
+    expected_sha256: str,
+) -> bool:
+    """Check a tree against a manifest, tolerating legacy runtime cache entries.
+
+    New records never contain volatile paths. Historical records may list a
+    ``.pyc`` that no longer exists after a machine move; those entries are
+    compared only through the stable file closure, because their bytes encode
+    the authoring machine's mtime and can never be reproduced.
+    """
+
+    actual_entries = _tree_entries(root)
+    recorded_volatile = any(is_volatile_runtime_path(item["path"]) for item in entries)
+    actual_volatile = any(is_volatile_runtime_path(item["path"]) for item in actual_entries)
+    if not recorded_volatile and not actual_volatile:
+        return sha256_bytes(canonical_json_bytes(actual_entries)) == expected_sha256
+    stable_recorded = [item for item in entries if not is_volatile_runtime_path(item["path"])]
+    stable_actual = [item for item in actual_entries if not is_volatile_runtime_path(item["path"])]
+    return inventory_digest(stable_recorded) == inventory_digest(stable_actual)
 
 
 def fsync_tree(root: Path) -> None:

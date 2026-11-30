@@ -12,7 +12,12 @@ from typing import Any
 
 from ..errors import CreationError, IntegrityError
 from ..io import sha256_bytes, sha256_file
-from ..paths import normalize_relative_path, require_inside, validate_regular_tree
+from ..paths import (
+    is_volatile_runtime_path,
+    normalize_relative_path,
+    require_inside,
+    validate_regular_tree,
+)
 from ..platform_support import is_link
 from .base import ComponentTypeDriver, PayloadFile, ValidatedCandidate
 
@@ -168,6 +173,8 @@ class SkillComponentDriver(ComponentTypeDriver):
                 continue
             file_relative = entry.relative_to(payload_root).as_posix()
             normalize_relative_path(file_relative, "Skill candidate payload file")
+            if is_volatile_runtime_path(file_relative):
+                continue
             content = material if entry == path else entry.read_bytes()
             files.append(
                 PayloadFile(
@@ -211,6 +218,8 @@ class SkillComponentDriver(ComponentTypeDriver):
                 continue
             relative = path.relative_to(payload_root).as_posix()
             normalize_relative_path(relative, "Skill production projection payload path")
+            if is_volatile_runtime_path(relative):
+                continue
             files[relative] = path.read_bytes()
         return files
 

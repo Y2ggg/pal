@@ -16,6 +16,24 @@ from .platform_support import is_link, validate_windows_path
 
 SAFE_ID_PATTERN = r"^[a-z0-9][a-z0-9._-]*$"
 SAFE_ID = re.compile(SAFE_ID_PATTERN)
+VOLATILE_RUNTIME_DIRECTORIES = frozenset({"__pycache__", ".git"})
+VOLATILE_RUNTIME_NAMES = frozenset({".DS_Store"})
+VOLATILE_RUNTIME_SUFFIXES = (".pyc", ".pyo")
+
+
+def is_volatile_runtime_path(value: object) -> bool:
+    """Return whether a relative payload path is machine-generated runtime state.
+
+    Python bytecode caches and OS metadata are not PAL content. They may be
+    present on the authoring machine and absent after a copy, so the lifecycle
+    must neither package them nor require byte-exact reproduction.
+    """
+
+    parts = PurePosixPath(str(value).replace("\\", "/")).parts
+    if any(part in VOLATILE_RUNTIME_DIRECTORIES for part in parts):
+        return True
+    name = parts[-1] if parts else ""
+    return name in VOLATILE_RUNTIME_NAMES or name.endswith(VOLATILE_RUNTIME_SUFFIXES)
 
 
 def require_safe_id(value: object, label: str) -> str:

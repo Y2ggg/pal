@@ -39,6 +39,7 @@ from .io import (
     sha256_bytes,
     sha256_file,
     tree_digest,
+    tree_matches_manifest,
     write_new_bytes,
     write_new_json,
 )
@@ -46,6 +47,7 @@ from .library import doctor_library, load_json_object, utc_now
 from .maintenance import lifecycle_write
 from .paths import (
     canonical_existing_root,
+    is_volatile_runtime_path,
     normalize_relative_path,
     require_inside,
     require_safe_id,
@@ -696,7 +698,11 @@ def _validate_candidate_layout(
             for path in driver.candidate_tree_roots(artifact)
         )
     actual_files = {
-        path.relative_to(generated).as_posix() for path in generated.rglob("*") if path.is_file()
+        relative
+        for path in generated.rglob("*")
+        if path.is_file()
+        for relative in [path.relative_to(generated).as_posix()]
+        if not is_volatile_runtime_path(relative)
     }
     unexpected_files = {
         path
@@ -709,7 +715,11 @@ def _validate_candidate_layout(
             f"outside candidate roots {sorted(unexpected_files)}"
         )
     actual_directories = {
-        path.relative_to(generated).as_posix() for path in generated.rglob("*") if path.is_dir()
+        relative
+        for path in generated.rglob("*")
+        if path.is_dir()
+        for relative in [path.relative_to(generated).as_posix()]
+        if not is_volatile_runtime_path(relative)
     }
     expected_directories = _expected_candidate_directories(plan, profile_documents)
     unexpected_directories = {
@@ -835,6 +845,8 @@ def _prepare_unit(
             )
             if relative in payload_paths:
                 raise CreationError(f"artifact driver returned a duplicate file: {relative}")
+            if is_volatile_runtime_path(relative):
+                continue
             if sha256_bytes(payload_file.material) != payload_file.sha256:
                 raise CreationError(f"artifact driver returned a wrong digest: {relative}")
             payload_paths.add(relative)
@@ -990,13 +1002,18 @@ def _committed_result(
             path.relative_to(payload_root).as_posix(): sha256_file(path)
             for path in payload_root.rglob("*")
             if path.is_file()
+            and not is_volatile_runtime_path(path.relative_to(payload_root).as_posix())
         }
-        expected_files = {entry["path"]: entry["sha256"] for entry in artifact["files"]}
+        expected_files = {
+            entry["path"]: entry["sha256"]
+            for entry in artifact["files"]
+            if not is_volatile_runtime_path(entry["path"])
+        }
         if actual_files != expected_files:
             raise IntegrityError(
                 f"committed artifact file inventory drifted: {artifact['artifact_id']}"
             )
-        if tree_digest(payload_root) != artifact["tree_sha256"]:
+        if not tree_matches_manifest(payload_root, artifact["files"], artifact["tree_sha256"]):
             raise IntegrityError(f"committed artifact tree drifted: {artifact['artifact_id']}")
         driver.validate_payload(artifact, payload_root)
         artifacts.append(
