@@ -51,8 +51,10 @@ pal migrate --library /path/to/library
 
 ## 验证
 
-本机全量 471 项收集、463 通过、8 跳过；Ruff 94 文件通过。CI 跨平台与四包构建结果在
-Release 页面与验收 42 中记录。新增回归覆盖缓存缺失的历史 artifact、旧挂载 bundle 摘要、
+公开 PR #33 的 24 个检查全部通过；`v0.4.1` 标签 CI 同样 24 个检查通过，覆盖 macOS、
+Ubuntu、原生 Windows × Python 3.11/3.14 全量，以及四平台安装包构建、隔离安装、快速开始、
+发布、Web、卸载与官方 CLI 冒烟。本机全量 471 项收集、463 通过、8 跳过；Ruff 94 文件通过；
+七项资产下载摘要逐项复验通过。新增回归覆盖缓存缺失的历史 artifact、旧挂载 bundle 摘要、
 Codex/Claude 旧 marketplace 与缓存清理；未重跑模型任务。
 
 ## 边界
