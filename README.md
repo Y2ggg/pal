@@ -13,7 +13,7 @@ PAL 帮你管理一套 Claude Code、Codex 与 DeepSeek Harness 共用的 Skill 
 在本地 Web 控制台查看内容、发布、挂载和维护。开发中的修改与正在使用的内容相互独立，
 什么时候发布、什么时候交给 CLI 使用，由你决定。
 
-当前版本 **0.4.0**，采用 [MIT 许可证](LICENSE)。命令、包名和插件标识统一使用 PAL，
+当前版本 **0.4.1**，采用 [MIT 许可证](LICENSE)。命令、包名和插件标识统一使用 PAL，
 配置路径使用 PAL 专属目录。
 
 ## 可以做什么
@@ -34,9 +34,9 @@ PAL 帮你管理一套 Claude Code、Codex 与 DeepSeek Harness 共用的 Skill 
 
 | 系统 | 文件 | 安装命令（在解压目录执行） |
 |---|---|---|
-| Windows x64 | `pal-0.4.0-windows-x86_64.zip` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` |
-| macOS Apple Silicon / Intel | `pal-0.4.0-macos-arm64.tar.gz` / `pal-0.4.0-macos-x86_64.tar.gz` | `sh install.sh` |
-| Linux x64 | `pal-0.4.0-linux-x86_64.tar.gz` | `sh install.sh` |
+| Windows x64 | `pal-0.4.1-windows-x86_64.zip` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` |
+| macOS Apple Silicon / Intel | `pal-0.4.1-macos-arm64.tar.gz` / `pal-0.4.1-macos-x86_64.tar.gz` | `sh install.sh` |
+| Linux x64 | `pal-0.4.1-linux-x86_64.tar.gz` | `sh install.sh` |
 
 macOS/Linux 的命令目录为 `~/.local/bin`，请加入 PATH；Windows 安装器设置当前用户 PATH，
 新开终端生效。随后运行 `pal --version` 和 `pal quickstart`。
@@ -46,7 +46,7 @@ macOS/Linux 的命令目录为 `~/.local/bin`，请加入 PATH；Windows 安装�
 安装源码或 wheel；在源码根目录运行 `uv tool install .`，或：
 
 ```sh
-uv tool install ./pal-0.4.0-py3-none-any.whl
+uv tool install ./pal-0.4.1-py3-none-any.whl
 pal quickstart
 ```
 
@@ -96,13 +96,17 @@ Web 支持详情与文件浏览、夜间模式、窄屏和统一操作反馈。�
 回退或批量发布。完整性检查验证三层内容，安装监测另行核查三个目标；Skill 的实际效果仍需在 CLI
 任务中检验。DeepSeek Harness 使用文件系统技能根，不提供 `pal run` 运行证据。
 
+PAL 只把 Skill 业务文件作为库内容：`__pycache__`、`.pyc`/`.pyo`、`.git`、`.DS_Store`
+不进入清单或投影；旧库清单里的历史缓存缺失也不会再阻止 `doctor`/`sync`。同步时会清理本库
+旧版本留在 Codex/Claude 的 PAL production marketplace 与缓存，其他库和外部插件不受影响。
+
 ## 升级与关闭
 
 如果 Web 正在运行，先在另一终端执行 `pal web stop`；没有运行则跳过停止步骤。
 运行包用户解压新版，再运行其安装脚本。uv 用户在下载的新源码根目录安装，
 或将 `.` 换成本地新版 wheel 路径：
 
-0.3.0 库升级到 0.4.0 需要一次性迁移：`pal migrate --library <库目录>`。迁移会先完整备份
+0.3.0 库升级到 0.4.x 需要一次性迁移：`pal migrate --library <库目录>`。迁移会先完整备份
 库与 PAL 配置，再新增三目标 revision/release；旧记录和旧生产版本保持原字节可读。
 旧库在迁移前会被 doctor 拒绝，不会静默改写。
 

@@ -36,6 +36,13 @@ from tests.test_usage import activated_history, install_capture
 from tests.test_usage import usage_clis as usage_clis
 
 
+@pytest.fixture(autouse=True)
+def isolated_codex_inventory(monkeypatch):
+    """Deletion tests never inspect the developer's real Codex marketplace list."""
+
+    monkeypatch.setattr(production_mount, "_codex_marketplaces", lambda _: [])
+
+
 @pytest.fixture
 def collection(tmp_path, simulated_clis, monkeypatch):
     root, config = setup_library(tmp_path, "deletion-test")

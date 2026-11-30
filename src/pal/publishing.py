@@ -29,6 +29,7 @@ from .io import (
     sha256_bytes,
     sha256_file,
     tree_digest,
+    tree_matches_manifest,
     write_new_bytes,
     write_new_json,
 )
@@ -36,6 +37,7 @@ from .library import doctor_development_context, load_json_object, utc_now
 from .maintenance import lifecycle_write
 from .paths import (
     canonical_existing_root,
+    is_volatile_runtime_path,
     normalize_relative_path,
     require_inside,
     require_safe_id,
@@ -50,11 +52,13 @@ def _file_entries(root: Path) -> list[dict[str, str]]:
     validate_regular_tree(root)
     entries = [
         {
-            "path": path.relative_to(root).as_posix(),
+            "path": relative,
             "sha256": sha256_file(path),
         }
         for path in root.rglob("*")
         if path.is_file()
+        for relative in [path.relative_to(root).as_posix()]
+        if not is_volatile_runtime_path(relative)
     ]
     return sorted(entries, key=lambda item: item["path"].encode("utf-8"))
 
@@ -72,12 +76,19 @@ def _validate_inventory(
     if not isinstance(entries, list) or (not entries and not allow_empty):
         raise IntegrityError(f"{label} file inventory must be non-empty")
     expected: dict[str, str] = {}
+    recorded: list[dict[str, str]] = []
     for index, entry in enumerate(entries):
         if not isinstance(entry, dict) or set(entry) != {"path", "sha256"}:
             raise IntegrityError(f"{label} file entry {index} is invalid")
         relative = normalize_relative_path(entry["path"], f"{label} file path")
         if relative in expected:
             raise IntegrityError(f"{label} file inventory contains a duplicate: {relative}")
+        if is_volatile_runtime_path(relative):
+            # Historical records may list machine-local bytecode that a copy
+            # cannot reproduce. It is never copied forward or required to exist.
+            expected[relative] = entry["sha256"]
+            recorded.append({"path": relative, "sha256": entry["sha256"]})
+            continue
         path = require_inside(payload_root, relative, f"{label} file")
         if not path.is_file():
             raise IntegrityError(f"{label} inventory entry is not a regular file: {path}")
@@ -85,13 +96,16 @@ def _validate_inventory(
         if actual_digest != entry["sha256"]:
             raise IntegrityError(f"{label} file SHA-256 mismatch: {relative}")
         expected[relative] = entry["sha256"]
+        recorded.append({"path": relative, "sha256": entry["sha256"]})
 
     actual_entries = _file_entries(payload_root)
     actual = {entry["path"]: entry["sha256"] for entry in actual_entries}
-    if actual != expected:
+    expected_stable = {
+        path: digest for path, digest in expected.items() if not is_volatile_runtime_path(path)
+    }
+    if actual != expected_stable:
         raise IntegrityError(f"{label} file inventory differs from its payload tree")
-    actual_tree_sha256 = tree_digest(payload_root)
-    if actual_tree_sha256 != expected_tree_sha256:
+    if not tree_matches_manifest(payload_root, recorded, expected_tree_sha256):
         raise IntegrityError(f"{label} tree SHA-256 mismatch")
     return actual_entries
 

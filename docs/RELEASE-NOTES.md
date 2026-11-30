@@ -1,3 +1,67 @@
+# PAL 0.4.1 · 运行时缓存与安装清理
+
+PAL（Personal Ability Library，个人能力库）在 Claude Code、Codex 与 DeepSeek Harness 中
+创建、更新和使用 Skill，在本地 Web 查看完整文件、发布、挂载和维护。采用 MIT 许可。
+
+0.4.1 是 0.4.0 的修复版本：不再把 Python 运行时缓存当作文档资产，并清理本库旧版本在
+Codex/Claude 留下的 PAL marketplace 与缓存。库格式仍为 2.0，已发布标签和资产不覆盖。
+本版同时包含 0.4.0 之后合入的库导出/导入、新机接管与私有 Git 跟踪能力。
+
+## 下载与安装
+
+从 [v0.4.1 Release](https://github.com/Y2ggg/pal/releases/tag/v0.4.1) 下载对应文件并核对
+SHA256SUMS。
+
+| 系统 | 安装包 |
+|---|---|
+| Windows x64 | pal-0.4.1-windows-x86_64.zip |
+| macOS Apple Silicon | pal-0.4.1-macos-arm64.tar.gz |
+| macOS Intel | pal-0.4.1-macos-x86_64.tar.gz |
+| Linux x64 | pal-0.4.1-linux-x86_64.tar.gz |
+
+运行包包含 Python 3.11.15、运行依赖和安装/卸载脚本；同时提供 wheel 和源码包。
+升级须沿用原安装目录和命令目录；卸载保留用户库、配置和 CLI 插件。
+
+## 本版变化
+
+- 修复 `__pycache__`、`.pyc`/`.pyo`、`.git`、`.DS_Store` 被收进 artifact 清单的问题。
+  换机或清理缓存后，历史清单中的缓存缺失不再让整库 doctor/sync/publish 全部拒绝；
+  非易失文件仍按路径、摘要和稳定树严格校验，旧投影不原地改写。
+- 修复 Codex marketplace 随每次发布累积的问题。同步/激活前清理本库旧版本在
+  Codex/Claude 的 PAL production 插件、marketplace 与缓存；当前安装必须指向本次投影。
+- 修复前生成的挂载 bundle 若把缓存计入投影摘要，读取时复用旧摘要，升级不误报投影漂移。
+- 新增 `pal export` / `pal import` / `pal adopt`：库可整库搬到同一 OS 的另一台机器或另一路径；
+  导入后自动把已激活生产重新绑定到本机配置根。
+- 新增 `pal git-init`：为库准备私有 Git 跟踪，忽略锁与在途事务，禁止换行转换；Git 克隆
+  缺少空目录时由 `adopt` 补齐。
+- 系统创建入口更新为 `0.4.1+native.9`；三目标可独立安装，缺少某个 CLI 不阻塞其他目标。
+
+程序升级后重启 Web，在“CLI 与系统”更新系统入口。开发提交、发布和 CLI 挂载仍分别手动触发。
+
+## 迁移
+
+0.3.0 库需执行一次：
+
+```sh
+pal migrate --library /path/to/library
+```
+
+迁移前自动备份到 `PAL Migration Backups`；失败恢复备份。迁移会新建三目标 revision/release，
+不改写旧记录。0.4.x 库保持格式 2.0，不需要再次迁移。
+
+## 验证
+
+本机全量 471 项收集、463 通过、8 跳过；Ruff 94 文件通过。CI 跨平台与四包构建结果在
+Release 页面与验收 42 中记录。新增回归覆盖缓存缺失的历史 artifact、旧挂载 bundle 摘要、
+Codex/Claude 旧 marketplace 与缓存清理；未重跑模型任务。
+
+## 边界
+
+跨 OS 直接搬迁仍不在支持范围；两台机器同时或交替使用未承诺。DSH 的 P2 以用户新会话 `/`
+加载为准，不提供自动模型运行或 usage JSONL。三层手动流程、主动卸载语义和日常记录/P3 延期保持。
+
+---
+
 # PAL 0.4.0 · DeepSeek Harness 第三目标
 
 PAL（Personal Ability Library，个人能力库）在 Claude Code、Codex 与 DeepSeek Harness 中

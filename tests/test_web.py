@@ -133,8 +133,10 @@ def test_web_stop_closes_only_a_registered_server(tmp_path, capsys):
     )
     thread.start()
     # Startup validates persisted content; parallel CI disk contention is not a
-    # product startup-time assertion. Still fail if registration never finishes.
-    deadline = time.monotonic() + 30
+    # product startup-time assertion. macOS/Python 3.14 runners can exceed 30s
+    # under four-way contention, so allow a longer bound while still failing if
+    # registration never finishes.
+    deadline = time.monotonic() + 120
     record_files = []
     while time.monotonic() < deadline:
         record_files = list((config / "web").glob("port-*.json"))

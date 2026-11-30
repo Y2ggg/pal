@@ -563,7 +563,10 @@ def test_stable_namespace_collision_is_rejected_before_install(tmp_path, monkeyp
     from types import SimpleNamespace
 
     plan = SimpleNamespace(
-        plugin_name="pal-example", marketplace_name="owned-market", executables={cli: cli}
+        library_id="example",
+        plugin_name="pal-example",
+        marketplace_name="owned-market",
+        executables={cli: cli},
     )
     if cli == "codex":
         monkeypatch.setattr(
@@ -573,6 +576,7 @@ def test_stable_namespace_collision_is_rejected_before_install(tmp_path, monkeyp
                 {"name": "pal-example", "pluginId": "pal-example@foreign", "installed": True}
             ],
         )
+        monkeypatch.setattr(production_mount_module, "_codex_marketplaces", lambda _: [])
         install = production_mount_module._install_codex
     else:
         monkeypatch.setattr(
@@ -580,6 +584,7 @@ def test_stable_namespace_collision_is_rejected_before_install(tmp_path, monkeyp
             "_claude_plugins",
             lambda _: [{"id": "pal-example@foreign", "enabled": True}],
         )
+        monkeypatch.setattr(production_mount_module, "_claude_marketplaces", lambda _: [])
         install = production_mount_module._install_claude
     with pytest.raises(ProductionError, match="同名插件"):
         install(plan)
