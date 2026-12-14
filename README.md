@@ -13,7 +13,7 @@ PAL 帮你管理一套 Claude Code、Codex 与 DeepSeek Harness 共用的 Skill 
 在本地 Web 控制台查看内容、发布、挂载和维护。开发中的修改与正在使用的内容相互独立，
 什么时候发布、什么时候交给 CLI 使用，由你决定。
 
-当前版本 **0.4.1**，采用 [MIT 许可证](LICENSE)。命令、包名和插件标识统一使用 PAL，
+当前版本 **0.4.2**，采用 [MIT 许可证](LICENSE)。命令、包名和插件标识统一使用 PAL，
 配置路径使用 PAL 专属目录。
 
 ## 可以做什么
@@ -34,9 +34,9 @@ PAL 帮你管理一套 Claude Code、Codex 与 DeepSeek Harness 共用的 Skill 
 
 | 系统 | 文件 | 安装命令（在解压目录执行） |
 |---|---|---|
-| Windows x64 | `pal-0.4.1-windows-x86_64.zip` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` |
-| macOS Apple Silicon / Intel | `pal-0.4.1-macos-arm64.tar.gz` / `pal-0.4.1-macos-x86_64.tar.gz` | `sh install.sh` |
-| Linux x64 | `pal-0.4.1-linux-x86_64.tar.gz` | `sh install.sh` |
+| Windows x64 | `pal-0.4.2-windows-x86_64.zip` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` |
+| macOS Apple Silicon / Intel | `pal-0.4.2-macos-arm64.tar.gz` / `pal-0.4.2-macos-x86_64.tar.gz` | `sh install.sh` |
+| Linux x64 | `pal-0.4.2-linux-x86_64.tar.gz` | `sh install.sh` |
 
 macOS/Linux 的命令目录为 `~/.local/bin`，请加入 PATH；Windows 安装器设置当前用户 PATH，
 新开终端生效。随后运行 `pal --version` 和 `pal quickstart`。
@@ -46,7 +46,7 @@ macOS/Linux 的命令目录为 `~/.local/bin`，请加入 PATH；Windows 安装�
 安装源码或 wheel；在源码根目录运行 `uv tool install .`，或：
 
 ```sh
-uv tool install ./pal-0.4.1-py3-none-any.whl
+uv tool install ./pal-0.4.2-py3-none-any.whl
 pal quickstart
 ```
 

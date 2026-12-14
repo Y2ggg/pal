@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pal"
-version = "0.4.1"
+version = "0.4.2"
 description = "PAL - Personal Ability Library for Claude Code, Codex and DeepSeek Harness"
 readme = "README.md"
 license = "MIT"

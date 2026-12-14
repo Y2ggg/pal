@@ -3,7 +3,7 @@
 产品名称为 PAL · 个人能力库（Personal Ability Library）；命令、包名、插件调用名和配置路径
 统一使用 PAL 标识。控制台已采用完整 pal 字标和明暗主题标识。
 
-适用：PAL 0.4.1；提供 macOS、Linux 与原生 Windows 运行包。
+适用：PAL 0.4.2；提供 macOS、Linux 与原生 Windows 运行包。
 需要已安装并配置的 Claude Code、Codex 或 DeepSeek Harness；至少一个，可只使用其中一个。
 PAL 运行包自带 Python，无需 uv。
 代码最低门槛为 Claude Code 2.1.205、Codex 0.147.0、DeepSeek Harness 0.2.2；
@@ -22,7 +22,7 @@ pal quickstart
 ```
 
 源码或 wheel 安装需要 Python 3.11+ 和 uv：源码根目录执行 `uv tool install .`，
-或 `uv tool install ./pal-0.4.1-py3-none-any.whl`。此方式找不到命令时运行 `uv tool update-shell`。
+或 `uv tool install ./pal-0.4.2-py3-none-any.whl`。此方式找不到命令时运行 `uv tool update-shell`。
 平台要求、验证范围、安装位置和卸载见[使用手册](USER-GUIDE.md)。
 
 选择独立的 Skill 库保存位置并确认，不要选择程序源码或普通业务项目目录。已有 PAL 库会复用，
@@ -92,7 +92,7 @@ pal web
 ```
 
 然后在“CLI 与系统”按提示更新创建入口到当前版本，并打开新会话。升级入口不会同步业务 Skill。
-当前入口为 `0.4.1+native.9`；`pal --version` 可查看 PAL 版本和构建。
+当前入口为 `0.4.2+native.9`；`pal --version` 可查看 PAL 版本和构建。
 
 换端口：`pal web --port 8899`；关闭该服务：`pal web stop --port 8899`。
 `--port 0` 自动选端口，`--no-browser` 只启动服务。端口占用会显示当前地址；同库同构建可复用，

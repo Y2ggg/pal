@@ -1,3 +1,57 @@
+# PAL 0.4.2 · DSH 挂载内容更新修复
+
+PAL（Personal Ability Library，个人能力库）在 Claude Code、Codex 与 DeepSeek Harness 中
+创建、更新和使用 Skill，在本地 Web 查看完整文件、发布、挂载和维护。采用 MIT 许可。
+
+0.4.2 修复 DeepSeek Harness 文件系统挂载在 Skill 内容变化后无法更新的问题：生产版本切换会
+先移除旧 DSH 副本再安装新版本；“修复现有挂载”可恢复漂移副本。库格式仍为 2.0，已发布标签和
+资产不覆盖。
+
+## 下载与安装
+
+从 [v0.4.2 Release](https://github.com/Y2ggg/pal/releases/tag/v0.4.2) 下载对应文件并核对
+SHA256SUMS。
+
+| 系统 | 安装包 |
+|---|---|
+| Windows x64 | pal-0.4.2-windows-x86_64.zip |
+| macOS Apple Silicon | pal-0.4.2-macos-arm64.tar.gz |
+| macOS Intel | pal-0.4.2-macos-x86_64.tar.gz |
+| Linux x64 | pal-0.4.2-linux-x86_64.tar.gz |
+
+运行包包含 Python 3.11.15、运行依赖和安装/卸载脚本；同时提供 wheel 和源码包。
+升级须沿用原安装目录和命令目录；卸载保留用户库、配置和 CLI 插件。
+
+## 本版变化
+
+- 修复 DSH 版本切换只比较稳定插件名、不替换内容的问题；新 production 的 Skill 内容现在
+  可以正常安装到 `~/.dsh/skills`。
+- 修复 DSH“修复现有挂载”不能覆盖漂移副本的问题；只恢复当前计划内的 Skill 目录，不删除
+  无关 Skill。
+- 保留 0.4.1 的缓存过滤、陈旧 marketplace 清理和库搬运能力。
+- 系统创建入口为 `0.4.2+native.9`；库格式仍为 2.0。
+
+程序升级后重启 Web，在“CLI 与系统”更新系统入口。开发提交、发布和 CLI 挂载仍分别手动触发。
+
+## 迁移
+
+0.3.0 库需执行一次 `pal migrate --library /path/to/library`；0.4.x 库保持格式 2.0，无需再次迁移。
+
+## 验证
+
+- 全量 473 项收集、465 通过、8 跳过；Ruff 94 文件通过。
+- 新增 2 项 DSH 更新/修复回归。
+- 本机正式库完成 DSH 修复与真实 `pal sync`：active/current 均为
+  `production-776882a364714bee`，三端 creation/mount 六项 healthy，`pal doctor` 三层各
+  13 项 healthy。
+- CI 结果在 Release 页面与验收 43 中记录。
+
+## 边界
+
+不重跑模型任务；DSH 新内容仍需新会话加载。跨 OS 搬迁与两台机器同时/交替使用仍不在承诺范围。
+
+---
+
 # PAL 0.4.1 · 运行时缓存与安装清理
 
 PAL（Personal Ability Library，个人能力库）在 Claude Code、Codex 与 DeepSeek Harness 中

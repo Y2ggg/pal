@@ -1395,6 +1395,29 @@ def _install_dsh(plan: TargetPlan) -> None:
         )
 
 
+def _repair_dsh(plan: TargetPlan) -> None:
+    """Replace drifted PAL-owned DSH Skill copies from the current plan.
+
+    DSH has no marketplace/install manifest, so a changed production version
+    cannot be installed over an older copy without first removing that copy.
+    Only units present in the plan are touched; unrelated skills stay intact.
+    """
+
+    if plan.dsh_home is None:
+        raise ProductionError("DeepSeek Harness home is unavailable")
+    skill_root = plan.dsh_home / "skills"
+    for unit in sorted(_dsh_units(plan)):
+        target = skill_root / unit
+        if not (target.exists() or is_link(target)):
+            continue
+        if is_link(target) or not target.is_dir():
+            raise PathSafetyError(f"DSH Skill path is invalid: {target}")
+        validate_regular_tree(target)
+        shutil.rmtree(target)
+        fsync_directory(skill_root)
+    _install_dsh(plan)
+
+
 def _verify_dsh_installed(plan: TargetPlan) -> dict[str, Any]:
     if plan.dsh_home is None:
         raise ProductionError("DeepSeek Harness home is unavailable")
@@ -1726,8 +1749,9 @@ def _execute_transition(
 
     old_plan = old_state["plan"]
     for cli_id in installable:
-        if old_plan is not None and _target_plugin_id(old_plan, cli_id) != _target_plugin_id(
-            target, cli_id
+        if old_plan is not None and (
+            cli_id == "dsh"
+            or _target_plugin_id(old_plan, cli_id) != _target_plugin_id(target, cli_id)
         ):
             _remove_target(old_plan, cli_id)
         _install_target(target, cli_id)
