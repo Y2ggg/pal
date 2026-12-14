@@ -39,12 +39,13 @@ SHA256SUMS。
 
 ## 验证
 
-- 全量 473 项收集、465 通过、8 跳过；Ruff 94 文件通过。
-- 新增 2 项 DSH 更新/修复回归。
+- 公开 PR #36 的 24 个检查全部通过；`v0.4.2` 标签 CI 同样 24 个检查通过，覆盖 macOS、
+  Ubuntu、原生 Windows × Python 3.11/3.14 全量，以及四平台安装包构建、隔离安装、快速开始、
+  发布、Web、卸载与官方 CLI 冒烟。
+- 全量 473 项收集、465 通过、8 跳过；Ruff 94 文件通过；新增 2 项 DSH 更新/修复回归。
 - 本机正式库完成 DSH 修复与真实 `pal sync`：active/current 均为
   `production-776882a364714bee`，三端 creation/mount 六项 healthy，`pal doctor` 三层各
-  13 项 healthy。
-- CI 结果在 Release 页面与验收 43 中记录。
+  13 项 healthy；系统入口更新为 `0.4.2+native.9`，七项资产下载摘要逐项复验通过。
 
 ## 边界
 
