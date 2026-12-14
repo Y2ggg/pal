@@ -3,7 +3,7 @@
 产品名称为 PAL · 个人能力库（Personal Ability Library）；命令、包名、插件调用名和配置路径
 统一使用 PAL 标识。控制台已采用完整 pal 字标和明暗主题标识。
 
-适用版本：0.4.1；日期：2026-11-30。首次设置见[快速开始](QUICKSTART.md)，
+适用版本：0.4.2；日期：2026-12-14。首次设置见[快速开始](QUICKSTART.md)，
 版本变化见[更新记录](../CHANGELOG.md)，数据和访问边界见[安全说明](../SECURITY.md)。
 
 ## 一套库、三个阶段
@@ -27,7 +27,7 @@ PAL 配置目录保存默认库、挂载、安装与恢复状态。
 
 ## 安装与首次设置
 
-PAL 0.4.1 支持 macOS、Linux 与原生 Windows；不依赖 WSL。
+PAL 0.4.2 支持 macOS、Linux 与原生 Windows；不依赖 WSL。
 运行包自带 Python 及运行依赖，不包含或自动认证 Claude Code/Codex/DeepSeek Harness。
 目标 CLI 至少安装一个，可只使用其中一个；各自必须自行安装，
 实际模型任务需要认证或 provider 配置。PAL 会检查版本、官方插件命令和行为。
@@ -205,7 +205,7 @@ Skill 卡片名称和“查看详情”打开完整概览/文件页；有未发�
 
 ## 从 0.3.0 迁移
 
-0.4.1 使用库格式 2.0。旧库先执行一次：
+0.4.2 使用库格式 2.0。旧库先执行一次：
 
 ```sh
 pal migrate --library /path/to/library

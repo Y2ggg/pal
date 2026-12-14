@@ -427,7 +427,7 @@ def _repair_mount(root: Path, config: Path, cli_id: str, expected_version: str) 
                 return
             if not state["repairable"]:
                 raise ProductionError(state["message"])
-            mounts._install_dsh(plan)
+            mounts._repair_dsh(plan)
             mounts._verify_dsh_installed(plan)
             return
         executable = adapters.require_compatible_cli(cli_id).executable
