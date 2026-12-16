@@ -52,6 +52,17 @@ DSH 使用伪造 home 只验证文件合同，真实 `/` 加载在本机验收�
 - CI action 固定完整 commit SHA；保留验证 commit 和运行链接。下载 CI 运行包后重新计算摘要。
 - 尚无 Apple 公证或 Windows Authenticode 签名，不把校验和称为代码签名。公开文档说明这一点。
 
+## 公开网站
+
+公开仓库通过 GitHub Pages 提供项目主页：<https://y2ggg.github.io/pal/>。仓库 About 的 Website
+指向该地址。站点源文件位于 `site/`，由 `.github/workflows/pages.yml` 在 `main` 收到
+`site/**` 或该工作流变更时发布，也可手动触发；Pages 的发布来源保持 GitHub Actions，
+不使用分支 Jekyll。站点只包含静态 HTML、CSS 与公开品牌资产，不引用外部脚本或字体。
+
+站点仍从内部仓修改并按白名单同步，经过公开仓 PR 检查后合入。页面中的安装方式、当前范围、
+下载地址和文档链接须与 README、使用手册和 Release 一致，不把尚未开放的能力写成现状。
+合入后核对 Pages 部署成功、主页和资源可访问，以及 About Website 保持正确。
+
 内部工作区仍通过白名单导出到独立公开树；不推送私有工程历史、个人目录、POC 或原始会话。
 发布到既有远仓后保留正常历史。远端上传和正式发行由维护者授权执行。
 
