@@ -46,6 +46,8 @@ uv run pytest
 内部仓是这些文件的真相源：本仓直接改动不会自动回流，须先在内部仓落地并通过其门禁，否则
 下次同步会被覆盖。同步提交带 `Exported-From` trailer 指回内部来源提交。自动依赖 PR 仅作
 版本通知，升级从内部仓发起后同步，而非在本仓合入。
+公开网站源文件在 `site/`，由 `.github/workflows/pages.yml` 在合入 `main` 后发布到
+GitHub Pages（<https://y2ggg.github.io/pal/>）；站点与部署配置同样从内部仓同步，PR 中不直接修改。
 
 跨平台文件锁在 `locking.py`，原生路径/进程/外部 CLI 启动在 `platform_support.py`。
 包构建与安装器在 `packaging/`；发行规则见 `docs/RELEASING.md`。新建库使用 portable-1

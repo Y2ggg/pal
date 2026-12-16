@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PAL · 个人能力库 — 沉淀经验，打磨能力</title>
+  <meta name="description" content="PAL 把 Claude Code、Codex 与 DeepSeek Harness 共用的 Skill 汇成一套个人能力库：开发、发布与 CLI 挂载三层独立，本地 Web 控制台逐项管理。">
+  <meta name="theme-color" content="#f4f6ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131f1c" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PAL · 个人能力库">
+  <meta property="og:title" content="PAL · 个人能力库">
+  <meta property="og:description" content="一套 Claude Code、Codex 与 DeepSeek Harness 共用的 Skill 库。开发、发布与 CLI 挂载三层独立，什么时候交给 CLI 由你决定。">
+  <meta property="og:url" content="https://y2ggg.github.io/pal/">
+  <link rel="canonical" href="https://y2ggg.github.io/pal/">
+  <link rel="icon" href="assets/pal-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="PAL · 个人能力库首页">
+        <picture>
+          <source srcset="assets/pal-wordmark-light.svg" media="(prefers-color-scheme: dark)" type="image/svg+xml">
+          <img src="assets/pal-wordmark.svg" alt="PAL" width="166" height="98">
+        </picture>
+        <span class="brand-name">个人能力库</span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#targets">三个目标</a>
+        <a href="#flow">工作流</a>
+        <a href="#features">能力</a>
+        <a href="#install">开始使用</a>
+        <a class="nav-github" href="https://github.com/Y2ggg/pal">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">PAL · Personal Ability Library</p>
+        <h1 id="hero-title">沉淀经验，<br><span class="highlight">打磨能力。</span></h1>
+        <p class="lead">一套 Claude Code、Codex 与 DeepSeek Harness 共用的个人能力库。在熟悉的 CLI 里创建和更新，在本地 Web 控制台里查看、发布和挂载。开发中的修改与正在使用的内容彼此独立，什么时候发布、什么时候交给 CLI，由你决定。</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/Y2ggg/pal/releases/latest">下载最新版本</a>
+          <a class="button secondary" href="https://github.com/Y2ggg/pal/blob/main/docs/USER-GUIDE.md">阅读使用手册 <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="assurances" aria-label="项目特点">
+          <li>MIT 开源</li>
+          <li>本地优先</li>
+          <li>三端可用</li>
+        </ul>
+      </div>
+      <figure class="hero-visual">
+        <div class="window">
+          <div class="window-bar" aria-hidden="true">
+            <span class="window-dots"><span></span><span></span><span></span></span>
+            <span class="window-url">127.0.0.1:8787</span>
+          </div>
+          <img src="assets/console.png" width="1440" height="1570" alt="PAL 本地控制台示意：开发库、生产库与 CLI 挂载库逐项对照">
+        </div>
+        <figcaption>本地控制台：开发库、生产库与 CLI 挂载库逐项对照（示例数据）</figcaption>
+      </figure>
+    </section>
+
+    <section class="section wrap" id="targets" aria-labelledby="targets-title">
+      <header class="section-head">
+        <p class="eyebrow">One library, three targets</p>
+        <h2 id="targets-title">一套 Skill，三处可用</h2>
+        <p class="section-lead">同一份内容可以覆盖三个目标：协议一致时共用一份产物，确有差异时分别适配。只安装其中一个目标 CLI 也可以使用 PAL。</p>
+      </header>
+      <ul class="target-grid">
+        <li class="target-card">
+          <span class="target-index">01</span>
+          <h3>Claude Code</h3>
+          <p class="target-entry"><code>/pal:pal-create-skill</code></p>
+          <p>在普通会话中创建或更新；同步后新开会话，从 Skill 列表选择实际调用名。</p>
+        </li>
+        <li class="target-card">
+          <span class="target-index">02</span>
+          <h3>Codex</h3>
+          <p class="target-entry"><code>$pal-create-skill</code></p>
+          <p>在普通会话中创建或更新；同步后新开会话，按稳定的调用名使用已挂载内容。</p>
+        </li>
+        <li class="target-card">
+          <span class="target-index">03</span>
+          <h3>DeepSeek Harness</h3>
+          <p class="target-entry"><code>/pal-create-skill</code></p>
+          <p>通过文件系统技能根消费 Skill；同步后新开会话，在 <code>/</code> 菜单中发现。</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section wrap" id="flow" aria-labelledby="flow-title">
+      <header class="section-head">
+        <p class="eyebrow">Manual by design</p>
+        <h2 id="flow-title"><span class="keep">开发、生产、挂载，</span><span class="keep">三层各自独立</span></h2>
+        <p class="section-lead">每次推进都由你明确触发。发布不会自动安装到 CLI，开发中的修改也不会污染正在使用的内容。</p>
+      </header>
+      <div class="flow">
+        <article class="flow-step">
+          <p class="flow-tag"><span>01</span>开发库</p>
+          <h3>修改中的内容</h3>
+          <p>在普通 CLI 会话里创建、更新，完整保存 Skill 目录与随附文件。</p>
+        </article>
+        <article class="flow-step">
+          <p class="flow-tag"><span>02</span>生产库</p>
+          <h3>明确发布的内容</h3>
+          <p>把选定 Skill 的开发内容保存为生产内容；其他 Skill 的修改不会混入。</p>
+        </article>
+        <article class="flow-step">
+          <p class="flow-tag"><span>03</span>CLI 挂载库</p>
+          <h3>新会话使用的内容</h3>
+          <p>显式同步到目标 CLI；新开会话后才能发现刚挂载或更新的内容。</p>
+        </article>
+      </div>
+      <p class="scope-note">主动卸载会保留开发和生产内容，重新使用前需要明确重新挂载。删除仍有挂载的 Skill 会保留待完成状态，直到完成卸载。</p>
+    </section>
+
+    <section class="section wrap" id="features" aria-labelledby="features-title">
+      <header class="section-head">
+        <p class="eyebrow">Built for everyday reuse</p>
+        <h2 id="features-title">把能力留在自己手里</h2>
+        <p class="section-lead">从创建、发布到挂载与维护，PAL 把每一步的边界说清楚，也把它交还给你。</p>
+      </header>
+      <div class="feature-grid">
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+              <path d="m3 13 9 5 9-5"/>
+            </svg>
+          </span>
+          <h3>三端共享或定向适配</h3>
+          <p>同标准目标共用一份产物；确有协议差异时分别生成适配产物。</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+              <path d="M3 10h18"/>
+            </svg>
+          </span>
+          <h3>完整的 Skill 目录</h3>
+          <p>说明、参考资料、脚本、模板和二进制资源随 Skill 一起保存与校验。</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="3" y="4" width="18" height="12" rx="2"/>
+              <path d="M8 20h8M12 16v4"/>
+            </svg>
+          </span>
+          <h3>本地 Web 控制台</h3>
+          <p>在 <code>pal web</code> 中查看三层对照、文件目录和状态，逐项发布、挂载、卸载或删除。</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M12 3 5 6v5c0 4.4 3 7.7 7 9 4-1.3 7-4.6 7-9V6l-7-3Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+          <h3>安装监测</h3>
+          <p>从官方安装清单和实际文件分别核查创建入口与挂载；内容完整、安装健康与 Skill 效果分开报告。</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="m4 7 8-4 8 4v10l-8 4-8-4V7Z"/>
+              <path d="m4 7 8 4 8-4M12 11v10"/>
+            </svg>
+          </span>
+          <h3>备份与迁移</h3>
+          <p>用 <code>pal export</code>、<code>pal import</code> 或私有 Git 仓，把库搬到同一系统的另一台机器。</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="5" y="4" width="14" height="17" rx="2"/>
+              <path d="M9 3h6v3H9zM9 11h6M9 15h4"/>
+            </svg>
+          </span>
+          <h3>可以检查</h3>
+          <p>发行包提供 SHA256 校验和，启动时冻结构建指纹；只从官方 CLI 和 PAL 自有状态读取安装。</p>
+        </article>
+      </div>
+      <p class="scope-note">当前版本专注 Skill 的创建、发布、挂载与维护；日常使用记录、效果分析、评分和自动迭代尚未开放。</p>
+    </section>
+
+    <section class="section wrap" id="install" aria-labelledby="install-title">
+      <div class="install-panel">
+        <div class="install-copy">
+          <p class="eyebrow">Get started</p>
+          <h2 id="install-title">开始使用 PAL</h2>
+          <p>从 Releases 下载匹配系统和 CPU 的运行包，解压后安装；也可以使用 Python 3.11+ 与 uv 安装 wheel 或源码。</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/Y2ggg/pal/releases/latest">打开 Releases</a>
+            <a class="button secondary" href="https://github.com/Y2ggg/pal/blob/main/docs/QUICKSTART.md">快速开始 <span aria-hidden="true">→</span></a>
+          </div>
+          <p class="fineprint">运行包覆盖 Windows x64、macOS Apple Silicon / Intel 与 Linux x64，未做 Apple 公证或 Windows 签名；平台要求与验证边界见使用手册。</p>
+        </div>
+        <ol class="install-steps">
+          <li>
+            <span class="step-number">1</span>
+            <div>
+              <h3>准备目标 CLI</h3>
+              <p>安装 Claude Code、Codex 或 DeepSeek Harness，至少一个。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">2</span>
+            <div>
+              <h3>安装 PAL</h3>
+              <p>在解压目录执行对应安装脚本，或使用 <code>uv tool install</code> 安装 wheel。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">3</span>
+            <div>
+              <h3>建立个人能力库</h3>
+              <p>运行 <code>pal quickstart</code> 建立库与系统创建入口，然后在目标 CLI 会话中使用。</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section wrap" aria-labelledby="docs-title">
+      <header class="section-head">
+        <p class="eyebrow">Documentation</p>
+        <h2 id="docs-title">继续了解</h2>
+      </header>
+      <div class="doc-grid">
+        <a class="doc-card" href="https://github.com/Y2ggg/pal/blob/main/docs/QUICKSTART.md">
+          <h3>快速开始</h3>
+          <p>安装、建库与第一次创建 Skill。</p>
+          <span>阅读快速开始 <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="doc-card" href="https://github.com/Y2ggg/pal/blob/main/docs/USER-GUIDE.md">
+          <h3>使用手册</h3>
+          <p>创建、发布、挂载、备份与维护的完整说明。</p>
+          <span>阅读使用手册 <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="doc-card" href="https://github.com/Y2ggg/pal/blob/main/docs/ARCHITECTURE.md">
+          <h3>架构说明</h3>
+          <p>三层模型、组件与三个 CLI 目标。</p>
+          <span>阅读架构说明 <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="doc-card" href="https://github.com/Y2ggg/pal/blob/main/CHANGELOG.md">
+          <h3>更新记录</h3>
+          <p>每个版本对用户可见的变化。</p>
+          <span>查看更新记录 <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img src="assets/pal-icon.svg" width="36" height="36" alt="">
+        <div>
+          <strong>PAL · 个人能力库</strong>
+          <p>Personal Ability Library</p>
+        </div>
+      </div>
+      <nav class="footer-nav" aria-label="页脚链接">
+        <a href="https://github.com/Y2ggg/pal">GitHub</a>
+        <a href="https://github.com/Y2ggg/pal/releases">Releases</a>
+        <a href="https://github.com/Y2ggg/pal/issues">Issues</a>
+        <a href="https://github.com/Y2ggg/pal/blob/main/LICENSE">MIT License</a>
+      </nav>
+    </div>
+    <div class="wrap">
+      <p class="footer-note">PAL 是独立项目，与 Anthropic、OpenAI 没有隶属或官方背书关系。</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -171,7 +171,7 @@ pal quickstart && pal sync --library ~/PAL/libraries/my-agent-plugins
 
 ## 继续了解
 
-- [快速开始](docs/QUICKSTART.md) · [完整使用手册](docs/USER-GUIDE.md) · [维护命令](docs/MAINTENANCE.md)
+- [项目主页](https://y2ggg.github.io/pal/) · [快速开始](docs/QUICKSTART.md) · [完整使用手册](docs/USER-GUIDE.md) · [维护命令](docs/MAINTENANCE.md)
 - [产品范围与理念](docs/PRODUCT.md) · [架构说明](docs/ARCHITECTURE.md)
 - [参与贡献](CONTRIBUTING.md) · [安全与数据说明](SECURITY.md) · [更新记录](CHANGELOG.md)
 - [第三方依赖](THIRD-PARTY-NOTICES.md) · [发布流程](docs/RELEASING.md)
